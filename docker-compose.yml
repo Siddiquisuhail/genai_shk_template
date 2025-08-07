@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # Main application
+  genai-app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    volumes:
+      - ./logs:/app/logs
+      - ./uploads:/app/uploads
+      - ./app/prompts/templates:/app/app/prompts/templates
+    networks:
+      - genai-network
+    restart: unless-stopped
+
+  # Redis for state management
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - genai-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # Streamlit UI
+  streamlit-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      - API_BASE_URL=http://genai-app:8000/api/v1
+    depends_on:
+      - genai-app
+    networks:
+      - genai-network
+    restart: unless-stopped
+
+  # Optional: Jaeger for distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - genai-network
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+
+networks:
+  genai-network:
+    driver: bridge 
