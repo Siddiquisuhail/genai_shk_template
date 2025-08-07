@@ -24,8 +24,14 @@ class PromptTemplate:
     name: str
     template: str
     description: Optional[str] = None
-    variables: List[str] = []
+    variables: List[str] = None
     metadata: Dict[str, Any] = None
+    
+    def __post_init__(self):
+        if self.variables is None:
+            self.variables = []
+        if self.metadata is None:
+            self.metadata = {}
 
 
 class PromptEngine:
